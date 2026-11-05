@@ -61,6 +61,11 @@
       <button class="btn btn-primary full">Create account</button><p id="signupMsg" class="form-msg" aria-live="polite"></p>
       <p class="auth-switch">Already have an account? <button id="loginLink" class="text-link" type="button">Log in</button></p>
     </form>
+    <section id="emailConfirmedScreen" class="hidden" role="status" aria-live="polite">
+      <div class="auth-card-heading"><p class="eyebrow">EMAIL CONFIRMED</p><h2>Your account is ready</h2><p class="muted">Your email address has been verified. Continue to WorshipFLOW to finish setting up your account.</p></div>
+      <button id="emailConfirmedContinue" class="btn btn-primary full" type="button">Continue to WorshipFLOW</button>
+      <p id="emailConfirmedMessage" class="form-msg" aria-live="polite"></p>
+    </section>
     </section>
   </main>
 </div>
@@ -160,8 +165,8 @@
 (()=>{
   const query=new URLSearchParams(window.location.search);
   const hash=new URLSearchParams(window.location.hash.slice(1));
-  const hasAuthCallback=query.has('code')||query.has('error')||query.get('type')==='recovery'||hash.get('type')==='recovery'||hash.has('access_token');
-  if(hasAuthCallback){
+  const isPasswordRecovery=query.get('type')==='recovery'||hash.get('type')==='recovery';
+  if(isPasswordRecovery){
     window.__worshipflowAuthCallbackRedirecting=true;
     const resetUrl=new URL('reset-password.html',window.location.href);
     resetUrl.search=window.location.search;

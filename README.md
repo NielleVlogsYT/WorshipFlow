@@ -61,10 +61,17 @@ Never put a service_role/secret key in Vercel frontend code.
 
 Supabase Dashboard → Authentication → URL Configuration:
 
-- Site URL: your Vercel URL
-- Add your app URL and `<your-app-url>/reset-password.html` to Redirect URLs for email confirmation and password resets.
+- Site URL: your app's URL
+- Add your app URL and `<your-app-url>/reset-password.html` to Redirect URLs. Signup confirmation links return to the app; password reset links open the dedicated reset page.
 
 For initial testing you may temporarily disable email confirmation, then turn it back on for production.
+
+The built-in Supabase email service is restricted to authorized team addresses and currently allows only 2 messages per hour. To send confirmation and password-reset emails to your users, configure a custom SMTP provider:
+
+1. Create an account with an SMTP email provider (for example Resend, Postmark, Amazon SES, SendGrid, or Brevo) and verify your sender domain. Publish the DNS records the provider requires, including SPF and DKIM.
+2. In Supabase Dashboard, open **Authentication → SMTP Settings**, enable custom SMTP, and enter the provider's SMTP host, port, username, password, sender email, and sender name. Keep SMTP credentials in the dashboard; never add them to frontend files or commit them.
+3. Open **Authentication → Rate Limits** and set the email sending limit to a value supported by your provider and plan. Supabase applies an initial limit of 30 messages per hour after custom SMTP is enabled; the SMTP provider may enforce additional limits.
+4. Save the settings and test signup confirmation and password-reset emails with addresses outside your Supabase organization.
 
 For an existing v4 database, run `supabase/migration_profile_self_management.sql` to enable profile editing and allow users to manage only their own musician positions. New installations can use the updated `supabase/schema_v4.sql`.
 
@@ -127,6 +134,7 @@ A newly registered user receives a new musician record automatically through `bo
 - Change role
 - Activate/deactivate user
 - Change dedicated positions
+- Permanently delete user accounts; linked musicians and their lineup assignments are also removed, while schedules remain
 - Edit musicians
 - Permanently delete musicians and their linked login accounts
 - Create schedules
@@ -168,9 +176,10 @@ Emails are sent through a Supabase Edge Function and a free Google Apps Script w
    npx supabase secrets set GOOGLE_APPS_SCRIPT_URL=https://script.google.com/macros/s/AKfycbzGdeYHXlDjUH0SXtK7gnxY1-vhWCWGO7RK73dC-uB81laleX593IiAZT35qmWkIaWDmQ/exec GOOGLE_APPS_SCRIPT_SECRET=Crestia09 SCHEDULE_EMAIL_CRON_SECRET=Crestia09 SCHEDULE_TIME_ZONE=SGT
    npx supabase functions deploy schedule-email --no-verify-jwt
    npx supabase functions deploy delete-musician
+   npx supabase functions deploy delete-user
    ```
 
-   Replace the placeholder values with the `/exec` URL and secret from steps 2–3. The email function validates administrator sessions itself. The `delete-musician` function also checks for an active administrator and uses the project's server-side service role key to delete linked accounts; never put that key in frontend files.
+   Replace the placeholder values with the `/exec` URL and secret from steps 2–3. The email function validates administrator sessions itself. The `delete-musician` and `delete-user` functions validate administrator sessions and use the project's server-side service role key to delete linked accounts; never put that key in frontend files.
 5. In Supabase Dashboard, enable the Vault extension. In SQL Editor, store the project URL and the same random cron secret using Vault:
 
    ```sql
