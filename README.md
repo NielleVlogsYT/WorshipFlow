@@ -1,3 +1,29 @@
+## Setup & Local Run
+
+*Stack:* Vanilla HTML, CSS, JavaScript + Supabase (Free Tier)
+
+Follow these steps to run the website locally:
+
+1. Install [Node.js](https://nodejs.org/) from the official website (required for npx).
+2. Clone this repository to your computer.
+3. Create a file named .env in the root folder (you can copy .env.example and rename it). Fill in your actual Supabase URL and Anon Key. *(Do not commit this .env file to GitHub).*
+4. Open *Command Prompt (cmd)*.
+5. Navigate to the project folder by typing:  
+   cd path\to\your\WorshipFlow  
+   *(Replace path\to\your\WorshipFlow with the actual folder path on your computer).*
+6. Start the local server by running:  
+   npx serve .  
+   (If it asks "Need to install the following packages: serve@latest. Ok to proceed? (y)", type "y" and press Enter).
+7. Open your web browser and go to the local address shown in the terminal (usually http://localhost:3000).
+
+
+
+
+==============================================================================================================================================================================================================================
+
+
+
+
 # WorshipFlow v4 — Corrected Supabase Signup Architecture
 
 ## What changed from v3
