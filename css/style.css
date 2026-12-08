@@ -1315,6 +1315,12 @@ th {
   grid-template-columns: minmax(0, 1fr) minmax(360px, 450px);
 }
 
+/* login.html has no auth-intro section - center the auth-card instead of placing it in column 2 */
+#authScreen.login-open.login-only .auth-layout .auth-card {
+  grid-column: 1 / -1;
+  justify-self: center;
+}
+
 #authScreen.login-open .auth-intro {
   text-align: left;
 }
@@ -1443,6 +1449,14 @@ th {
   #authScreen.login-open .auth-card {
     grid-column: 1;
     grid-row: 2;
+    justify-self: center;
+    transform: translateY(0) scale(1);
+  }
+
+  /* login.html has no auth-intro section - reset grid position */
+  #authScreen.login-open.login-only .auth-layout .auth-card {
+    grid-column: 1;
+    grid-row: 1;
     justify-self: center;
     transform: translateY(0) scale(1);
   }

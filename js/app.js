@@ -6,30 +6,35 @@ const isSignupConfirmationCallback=authCallbackQuery.get('type')==='signup'||aut
 let signupConfirmationPending=isSignupConfirmationCallback;
 let confirmedSignupSession=null;
 const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#039;');
-function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(window.__toast);window.__toast=setTimeout(()=>t.classList.remove('show'),3000)}
-function openModal(html){modalEditSnapshot=null;discardConfirmationOpen=false;releaseModalHistoryGuard();$('modalBox').innerHTML=html;$('modal').classList.remove('hidden')}
-function captureModalForm(){return JSON.stringify([...$('modalBox').querySelectorAll('input,select,textarea')].map(input=>[input.type==='checkbox'||input.type==='radio'?input.checked:input.value]))}
+function toast(m){const t=$('toast');if(!t)return;t.textContent=m;t.classList.add('show');clearTimeout(window.__toast);window.__toast=setTimeout(()=>t.classList.remove('show'),3000)}
+function openModal(html){modalEditSnapshot=null;discardConfirmationOpen=false;releaseModalHistoryGuard();const modal=$('modal');const modalBox=$('modalBox');if(!modal||!modalBox)return;modalBox.innerHTML=html;modal.classList.remove('hidden')}
+function captureModalForm(){const modalBox=$('modalBox');if(!modalBox)return;return JSON.stringify([...modalBox.querySelectorAll('input,select,textarea')].map(input=>[input.type==='checkbox'||input.type==='radio'?input.checked:input.value]))}
 function modalHasUnsavedChanges(){return modalEditSnapshot!==null&&captureModalForm()!==modalEditSnapshot}
 function hasUnsavedChanges(){return modalHasUnsavedChanges()||Object.keys(availabilityPendingChanges).length>0}
 function armModalUnsavedChangesGuard(){modalEditSnapshot=captureModalForm();armHistoryGuard()}
 function armHistoryGuard(){if(!modalHistoryGuard){history.pushState({...history.state,worshipFlowEditGuard:true},'',location.href);modalHistoryGuard=true}}
 function releaseModalHistoryGuard(){if(modalHistoryGuard){modalHistoryGuard=false;history.back()}}
-function dismissModal(){modalEditSnapshot=null;discardConfirmationOpen=false;$('modal').classList.add('hidden');$('modalBox').innerHTML='';releaseModalHistoryGuard()}
+function dismissModal(){modalEditSnapshot=null;discardConfirmationOpen=false;const modal=$('modal');const modalBox=$('modalBox');if(modal)modal.classList.add('hidden');if(modalBox)modalBox.innerHTML='';releaseModalHistoryGuard()}
 function closeModal(){if(discardConfirmationOpen)return;if(modalHasUnsavedChanges()){showDiscardConfirmation(dismissModal);return}dismissModal()}
-function showDiscardConfirmation(onDiscard){if(discardConfirmationOpen)return;discardConfirmationOpen=true;const overlay=document.createElement('div');overlay.className='discard-confirm-overlay';overlay.innerHTML='<div class="discard-confirm-card"><div class="danger-icon">!</div><h3>Discard unsaved changes?</h3><p>Your changes have not been saved. Do you want to leave and discard them?</p><div class="form-actions"><button class="btn btn-secondary" data-discard-stay>Keep Editing</button><button class="btn btn-danger" data-discard-confirm>Discard Changes</button></div></div>';overlay.querySelector('[data-discard-stay]').onclick=()=>{overlay.remove();discardConfirmationOpen=false;if(!$('modalBox').children.length)$('modal').classList.add('hidden')};overlay.querySelector('[data-discard-confirm]').onclick=()=>{overlay.remove();discardConfirmationOpen=false;onDiscard()};document.body.append(overlay);$('modal').classList.remove('hidden')}
-$('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
+function showDiscardConfirmation(onDiscard){if(discardConfirmationOpen)return;discardConfirmationOpen=true;const overlay=document.createElement('div');overlay.className='discard-confirm-overlay';overlay.innerHTML='<div class="discard-confirm-card"><div class="danger-icon">!</div><h3>Discard unsaved changes?</h3><p>Your changes have not been saved. Do you want to leave and discard them?</p><div class="form-actions"><button class="btn btn-secondary" data-discard-stay>Keep Editing</button><button class="btn btn-danger" data-discard-confirm>Discard Changes</button></div></div>';overlay.querySelector('[data-discard-stay]').onclick=()=>{overlay.remove();discardConfirmationOpen=false;const modalBox=$('modalBox');if(modalBox&&!modalBox.children.length){const modal=$('modal');if(modal)modal.classList.add('hidden')};};overlay.querySelector('[data-discard-confirm]').onclick=()=>{overlay.remove();discardConfirmationOpen=false;onDiscard()};document.body.append(overlay);const modal=$('modal');if(modal)modal.classList.remove('hidden')}
+const modal=$('modal');if(modal)modal.addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
 window.addEventListener('keydown',e=>{
   if(e.key!=='Escape')return;
-  if(!$('passwordResetDialog').classList.contains('hidden'))closePasswordResetDialog();
-  else if(!$('modal').classList.contains('hidden'))closeModal();
+  const resetDialog=$('passwordResetDialog');
+  if(resetDialog&&!resetDialog.classList.contains('hidden'))closePasswordResetDialog();
+  else{const modal=$('modal');if(modal&&!modal.classList.contains('hidden'))closeModal();}
 });
 window.addEventListener('beforeunload',event=>{if(hasUnsavedChanges()){event.preventDefault();event.returnValue=''}});
 window.addEventListener('popstate',()=>{if(!modalHistoryGuard)return;modalHistoryGuard=false;if(hasUnsavedChanges()){history.pushState({...history.state,worshipFlowEditGuard:true},'',location.href);modalHistoryGuard=true;showDiscardConfirmation(discardUnsavedChanges);return}dismissModal()});
-function showWelcome(){showAuth('login');$('authScreen').classList.remove('login-open')}
+function showWelcome(){showAuth('login');}
 function showAuth(mode='login'){
-  $('authScreen').classList.add('login-open');
-  $('authScreen').classList.remove('hidden');
-  $('app').classList.add('hidden');
+  const authScreen=$('authScreen');
+  if(authScreen){
+    authScreen.classList.add('login-open');
+    authScreen.classList.remove('hidden');
+  }
+  const app=$('app');
+  if(app)app.classList.add('hidden');
   $('loginForm').classList.toggle('hidden',mode!=='login');
   $('signupForm').classList.toggle('hidden',mode!=='signup');
   $('emailConfirmedScreen').classList.add('hidden');
@@ -37,9 +42,13 @@ function showAuth(mode='login'){
 function showEmailConfirmed(s){
   confirmedSignupSession=s;
   session=s;
-  $('authScreen').classList.add('login-open');
-  $('authScreen').classList.remove('hidden');
-  $('app').classList.add('hidden');
+  const authScreen=$('authScreen');
+  if(authScreen){
+    authScreen.classList.add('login-open');
+    authScreen.classList.remove('hidden');
+  }
+  const app=$('app');
+  if(app)app.classList.add('hidden');
   $('loginForm').classList.add('hidden');
   $('signupForm').classList.add('hidden');
   $('emailConfirmedScreen').classList.remove('hidden');
@@ -68,10 +77,10 @@ function redirectToPasswordReset(){
   resetUrl.hash=window.location.hash;
   window.location.replace(resetUrl.href);
 }
-$('continueAuth').onclick=()=>showAuth('login');
-$('signupLink').onclick=()=>showAuth('signup');
-$('loginLink').onclick=()=>showAuth('login');
-$('emailConfirmedContinue').onclick=async()=>{
+if($('continueAuth'))$('continueAuth').onclick=()=>showAuth('login');
+if($('signupLink'))$('signupLink').onclick=()=>showAuth('signup');
+if($('loginLink'))$('loginLink').onclick=()=>showAuth('login');
+if($('emailConfirmedContinue'))$('emailConfirmedContinue').onclick=async()=>{
   if(!confirmedSignupSession)return;
   const button=$('emailConfirmedContinue');
   button.disabled=true;
@@ -94,7 +103,7 @@ document.querySelectorAll('.password-toggle').forEach(button=>button.onclick=()=
   button.setAttribute('aria-label',visible?'Hide password':'Show password');
   button.setAttribute('aria-pressed',String(visible));
 });
-$('profilePasswordForm').addEventListener('reset',()=>{
+$('profilePasswordForm')?.addEventListener('reset',()=>{
   document.querySelectorAll('#profilePasswordForm .password-toggle').forEach(button=>{
     const input=$(button.dataset.passwordTarget);
     if(!input)return;
@@ -106,10 +115,14 @@ $('profilePasswordForm').addEventListener('reset',()=>{
 });
 
 function closePasswordResetDialog(){
-  $('passwordResetDialog').classList.add('hidden');
-  $('forgotPassword').focus();
+  const dialog=$('passwordResetDialog');
+  if(!dialog)return;
+  dialog.classList.add('hidden');
+  const forgot=$('forgotPassword');
+  if(forgot)forgot.focus();
 }
-$('forgotPassword').onclick=()=>{
+const forgotPassword=$('forgotPassword');
+if(forgotPassword)forgotPassword.onclick=()=>{
   $('passwordResetEmail').value=$('loginEmail').value.trim();
   $('passwordResetMessage').textContent='';
   $('passwordResetSubmit').disabled=false;
@@ -117,11 +130,14 @@ $('forgotPassword').onclick=()=>{
   $('passwordResetDialog').classList.remove('hidden');
   $('passwordResetEmail').focus();
 };
-$('closePasswordReset').onclick=closePasswordResetDialog;
-$('passwordResetDialog').addEventListener('click',event=>{
-  if(event.target===$('passwordResetDialog'))closePasswordResetDialog();
+const closePasswordReset=$('closePasswordReset');
+if(closePasswordReset)closePasswordReset.onclick=closePasswordResetDialog;
+const passwordResetDialog=$('passwordResetDialog');
+if(passwordResetDialog)passwordResetDialog.addEventListener('click',event=>{
+  if(event.target===passwordResetDialog)closePasswordResetDialog();
 });
-$('passwordResetForm').onsubmit=async event=>{
+const passwordResetForm=$('passwordResetForm');
+if(passwordResetForm)passwordResetForm.onsubmit=async event=>{
   event.preventDefault();
   const email=$('passwordResetEmail').value.trim();
   if(!$('passwordResetEmail').checkValidity()){$('passwordResetEmail').reportValidity();return}
@@ -196,7 +212,7 @@ $('signupForm').onsubmit=async e=>{
   }
 };
 
-$('logoutBtn').onclick=async()=>{
+if($('logoutBtn'))$('logoutBtn').onclick=async()=>{
   try{
     const {error}=await supabaseClient.auth.signOut();
     if(error)throw error;
@@ -207,13 +223,15 @@ document.querySelectorAll('.nav').forEach(b=>{
   if(label){b.setAttribute('aria-label',label);b.title=label}
   b.onclick=()=>switchView(b.dataset.view);
 });
-$('sidebarToggle').onclick=()=>{
-  const collapsed=$('sidebarToggle').getAttribute('aria-expanded')==='true';
-  $('sidebarToggle').setAttribute('aria-expanded',String(!collapsed));
-  $('sidebarToggle').setAttribute('aria-label',collapsed?'Expand navigation':'Collapse navigation');
-  $('sidebar').parentElement.classList.toggle('sidebar-collapsed',collapsed);
-};
-$('profileForm').onsubmit=async event=>{
+if($('sidebarToggle')){
+  $('sidebarToggle').onclick=()=>{
+    const collapsed=$('sidebarToggle').getAttribute('aria-expanded')==='true';
+    $('sidebarToggle').setAttribute('aria-expanded',String(!collapsed));
+    $('sidebarToggle').setAttribute('aria-label',collapsed?'Expand navigation':'Collapse navigation');
+    if($('sidebar'))$('sidebar').parentElement.classList.toggle('sidebar-collapsed',collapsed);
+  };
+}
+$('profileForm')?.addEventListener('submit',async event=>{
   event.preventDefault();
   const name=$('profileName').value.trim(),email=$('profileEmail').value.trim();
   const selected=new Set([...document.querySelectorAll('#profilePositions input:checked')].map(input=>input.value));
@@ -245,8 +263,8 @@ $('profileForm').onsubmit=async event=>{
       }
     }
     currentProfile=await getProfile();
-    $('userBadge').textContent=`${currentProfile.name} · ${currentProfile.role}`;
-    $('welcomeTitle').textContent=`Hello, ${(currentProfile.name||'there').split(' ')[0]}`;
+    const userBadge=$('userBadge');if(userBadge)userBadge.textContent=`${currentProfile.name} · ${currentProfile.role}`;
+    const welcomeTitle=$('welcomeTitle');if(welcomeTitle)welcomeTitle.textContent=`Hello, ${(currentProfile.name||'there').split(' ')[0]}`;
     renderMyPositions();
     renderProfile();
     $('profileMsg').textContent=pendingEmailConfirmation
@@ -258,8 +276,8 @@ $('profileForm').onsubmit=async event=>{
     try{currentProfile=await getProfile();renderProfile();renderMyPositions()}
     catch(refreshError){$('profileMsg').textContent+=` Could not refresh profile: ${refreshError.message}`}
   }
-};
-$('profilePasswordForm').onsubmit=async event=>{
+});
+$('profilePasswordForm')?.addEventListener('submit',async event=>{
   event.preventDefault();
   const currentPassword=$('profileCurrentPassword').value,newPassword=$('profileNewPassword').value;
   if(newPassword!==$('profileConfirmPassword').value){$('profilePasswordMsg').textContent='The new passwords do not match.';return}
@@ -274,14 +292,15 @@ $('profilePasswordForm').onsubmit=async event=>{
     $('profilePasswordForm').reset();
     $('profilePasswordMsg').textContent='Password updated successfully.';
   }catch(error){$('profilePasswordMsg').textContent=error.message}
-};
-$('newScheduleBtn').onclick=()=>openScheduleBuilder();
-$('saveAvailabilityBtn').onclick=saveAvailabilityChanges;
-$('prevMonth').onclick=()=>{calendarDate.setMonth(calendarDate.getMonth()-1);renderCalendar()};
-$('nextMonth').onclick=()=>{calendarDate.setMonth(calendarDate.getMonth()+1);renderCalendar()};
-$('prevAvailabilityMonth').onclick=()=>{availabilityCalendarDate=new Date(availabilityCalendarDate.getFullYear(),availabilityCalendarDate.getMonth()-1,1);renderAvailabilityCalendar()};
-$('nextAvailabilityMonth').onclick=()=>{availabilityCalendarDate=new Date(availabilityCalendarDate.getFullYear(),availabilityCalendarDate.getMonth()+1,1);renderAvailabilityCalendar()};
-$('userSearch').oninput=()=>renderUsers();$('roleFilter').onchange=()=>renderUsers();
+});
+if($('newScheduleBtn'))$('newScheduleBtn').onclick=()=>openScheduleBuilder();
+if($('saveAvailabilityBtn'))$('saveAvailabilityBtn').onclick=saveAvailabilityChanges;
+if($('prevMonth'))$('prevMonth').onclick=()=>{calendarDate.setMonth(calendarDate.getMonth()-1);renderCalendar()};
+if($('nextMonth'))$('nextMonth').onclick=()=>{calendarDate.setMonth(calendarDate.getMonth()+1);renderCalendar()};
+if($('prevAvailabilityMonth'))$('prevAvailabilityMonth').onclick=()=>{availabilityCalendarDate=new Date(availabilityCalendarDate.getFullYear(),availabilityCalendarDate.getMonth()-1,1);renderAvailabilityCalendar()};
+if($('nextAvailabilityMonth'))$('nextAvailabilityMonth').onclick=()=>{availabilityCalendarDate=new Date(availabilityCalendarDate.getFullYear(),availabilityCalendarDate.getMonth()+1,1);renderAvailabilityCalendar()};
+if($('userSearch'))$('userSearch').oninput=()=>renderUsers();
+if($('roleFilter'))$('roleFilter').onchange=()=>renderUsers();
 document.querySelectorAll('.availability-marker').forEach(marker=>{
   marker.addEventListener('click',()=>selectAvailabilityStatus(marker.dataset.status));
   marker.addEventListener('dragstart',event=>{event.dataTransfer.setData('text/plain',marker.dataset.status);event.dataTransfer.effectAllowed='copy';selectAvailabilityStatus(marker.dataset.status)});
@@ -318,15 +337,24 @@ async function boot(s){
   users=loadedUsers;
   myLineupCache=null;
   await refreshScheduleConflicts();
-  $('authScreen').classList.add('hidden');$('app').classList.remove('hidden');
-  $('userBadge').textContent=`${currentProfile.name} · ${currentProfile.role}`;
-  document.querySelectorAll('.admin-only').forEach(x=>x.classList.toggle('hidden',currentProfile.role!=='admin'));
-  $('profileNav').classList.remove('hidden');
-  $('availabilityNav').classList.toggle('hidden',!currentProfile.musician_id);
-  $('welcomeTitle').textContent=`Hello, ${(currentProfile.name||'there').split(' ')[0]}`;
-  renderSignupPositions();renderDashboard();renderMyPositions();
-  if(currentProfile.role==='admin'){renderUsers();renderMusicians()}
-  subscribeRealtime();
+
+  // Only execute dashboard-specific code if dashboard elements exist (index.html)
+  const isDashboardPage = !!$('userBadge');
+  if(isDashboardPage){
+    $('authScreen').classList.add('hidden');$('app').classList.remove('hidden');
+    $('userBadge').textContent=`${currentProfile.name} · ${currentProfile.role}`;
+    document.querySelectorAll('.admin-only').forEach(x=>x.classList.toggle('hidden',currentProfile.role!=='admin'));
+    $('profileNav').classList.remove('hidden');
+    $('availabilityNav').classList.toggle('hidden',!currentProfile.musician_id);
+    $('welcomeTitle').textContent=`Hello, ${(currentProfile.name||'there').split(' ')[0]}`;
+    renderDashboard();renderMyPositions();
+    if(currentProfile.role==='admin'){renderUsers();renderMusicians()}
+    subscribeRealtime();
+  }
+  // For login.html, redirect to the dashboard page after successful auth
+  else{
+    window.location.href = 'index.html';
+  }
 }
 
 function renderSignupPositions(){if(!$('signupPositions'))return;$('signupPositions').innerHTML=positions.map(p=>`<label class="checkbox-option"><input type="checkbox" value="${p.id}"><span>${esc(p.name)}</span></label>`).join('')}
@@ -339,28 +367,28 @@ function sortLineupAssignments(assignments){return [...assignments].sort((a,b)=>
   return nameA.localeCompare(nameB);
 })}
 async function renderProfile(){
-  if(!currentProfile)return;
+  if(!currentProfile||!$('profileName'))return;
   if(session?.user?.email&&session.user.email!==currentProfile.email){
     try{
       const {error}=await supabaseClient.rpc('update_my_profile',{p_name:currentProfile.name});
       if(error)throw error;
       currentProfile=await getProfile();
       renderMyPositions();
-    }catch(error){$('profileMsg').textContent=`Unable to sync your confirmed email: ${error.message}`}
+    }catch(error){if($('profileMsg'))$('profileMsg').textContent=`Unable to sync your confirmed email: ${error.message}`}
   }
   $('profileName').value=currentProfile.name||'';
   $('profileEmail').value=currentProfile.email||'';
   const assigned=new Set((currentProfile.musicians?.musician_positions||[]).map(item=>item.position_id));
-  $('profilePositions').innerHTML=currentProfile.musician_id
+  if($('profilePositions'))$('profilePositions').innerHTML=currentProfile.musician_id
     ?positions.map(position=>`<label class="checkbox-option"><input type="checkbox" value="${position.id}" ${assigned.has(position.id)?'checked':''}><span>${esc(position.name)}</span></label>`).join('')
     :'<p class="muted">No musician profile is linked to this account. Ask an administrator to link one before changing positions.</p>';
-  $('profilePositions').querySelectorAll('input').forEach(input=>input.disabled=!currentProfile.musician_id);
+  if($('profilePositions'))$('profilePositions').querySelectorAll('input').forEach(input=>input.disabled=!currentProfile.musician_id);
 }
 function switchView(view){if(view!=='availability'&&Object.keys(availabilityPendingChanges).length){showDiscardConfirmation(()=>{discardUnsavedChanges();switchView(view)});return}document.querySelectorAll('.view').forEach(x=>x.classList.add('hidden'));$(view+'View').classList.remove('hidden');document.querySelectorAll('.nav').forEach(x=>x.classList.toggle('active',x.dataset.view===view));if(view==='calendar')renderCalendar();if(view==='lineup')renderMyLineup();if(view==='availability')renderAvailabilityCalendar();if(view==='profile')renderProfile();if(view==='users')renderUsers();if(view==='musicians')renderMusicians()}
 function todayDateString(){const today=new Date();return `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`}
 function isPastServiceDate(value){return Boolean(value&&value<todayDateString())}
-function renderDashboard(){const today=todayDateString(),month=today.slice(0,7),upcoming=schedules.filter(s=>s.service_date>=today),conflicted=upcoming.filter(s=>(scheduleConflicts[s.id]||[]).length),notice=$('scheduleConflictNotice');$('statUpcoming').textContent=upcoming.length;$('statUsers').textContent=currentProfile.role==='admin'?users.length:(musicians.length||0);$('statMonth').textContent=upcoming.filter(s=>s.service_date.startsWith(month)).length;notice.classList.toggle('hidden',!scheduleConflictError&&!conflicted.length);if(scheduleConflictError){notice.innerHTML=`<strong>Unable to verify schedule availability.</strong><p>${esc(scheduleConflictError)}</p>`}else if(conflicted.length){notice.innerHTML=`<strong>Schedule conflict${conflicted.length===1?'':'s'} detected</strong><p>${currentProfile.role==='admin'?'The following musicians are assigned to services they marked unavailable:':'You are assigned to a service you marked unavailable:'}</p><ul>${conflicted.map(s=>`<li><strong>${esc(s.title)}</strong>${scheduleConflictIndicator(s)} (${esc(s.service_date)}): ${esc(getScheduleConflictNames(s.id).join(', '))}</li>`).join('')}</ul>`}else notice.innerHTML='';$('nextServices').innerHTML=upcoming.slice(0,5).map(s=>`<div class="list-row"><div><strong>${esc(s.title)}</strong>${scheduleConflictIndicator(s)}<small>${esc(s.service_date)}</small></div><div class="row-actions"><button class="btn btn-secondary" onclick="viewSchedule('${s.id}')">View</button>${currentProfile.role==='admin'?`<button class="btn btn-secondary" onclick="editSchedule('${s.id}')">Edit</button><button class="btn btn-danger" onclick="deleteSchedule('${s.id}')">Delete</button>`:''}</div></div>`).join('')||'<p class="muted">No upcoming schedules.</p>'}
-function renderMyPositions(){const ps=currentProfile.musicians?.musician_positions||[];$('myPositions').innerHTML=ps.map(x=>`<span class="pill">${esc(x.positions.name)}</span>`).join('')||'<p class="muted">No positions assigned.</p>'}
+function renderDashboard(){if(!$('statUpcoming'))return;const today=todayDateString(),month=today.slice(0,7),upcoming=schedules.filter(s=>s.service_date>=today),conflicted=upcoming.filter(s=>(scheduleConflicts[s.id]||[]).length),notice=$('scheduleConflictNotice');$('statUpcoming').textContent=upcoming.length;$('statUsers').textContent=currentProfile.role==='admin'?users.length:(musicians.length||0);$('statMonth').textContent=upcoming.filter(s=>s.service_date.startsWith(month)).length;notice.classList.toggle('hidden',!scheduleConflictError&&!conflicted.length);if(scheduleConflictError){notice.innerHTML=`<strong>Unable to verify schedule availability.</strong><p>${esc(scheduleConflictError)}</p>`}else if(conflicted.length){notice.innerHTML=`<strong>Schedule conflict${conflicted.length===1?'':'s'} detected</strong><p>${currentProfile.role==='admin'?'The following musicians are assigned to services they marked unavailable:':'You are assigned to a service you marked unavailable:'}</p><ul>${conflicted.map(s=>`<li><strong>${esc(s.title)}</strong>${scheduleConflictIndicator(s)} (${esc(s.service_date)}): ${esc(getScheduleConflictNames(s.id).join(', '))}</li>`).join('')}</ul>`}else notice.innerHTML='';$('nextServices').innerHTML=upcoming.slice(0,5).map(s=>`<div class="list-row"><div><strong>${esc(s.title)}</strong>${scheduleConflictIndicator(s)}<small>${esc(s.service_date)}</small></div><div class="row-actions"><button class="btn btn-secondary" onclick="viewSchedule('${s.id}')">View</button>${currentProfile.role==='admin'?`<button class="btn btn-secondary" onclick="editSchedule('${s.id}')">Edit</button><button class="btn btn-danger" onclick="deleteSchedule('${s.id}')">Delete</button>`:''}</div></div>`).join('')||'<p class="muted">No upcoming schedules.</p>'}
+function renderMyPositions(){if(!$('myPositions'))return;const ps=currentProfile.musicians?.musician_positions||[];$('myPositions').innerHTML=ps.map(x=>`<span class="pill">${esc(x.positions.name)}</span>`).join('')||'<p class="muted">No positions assigned.</p>'}
 
 function isServiceDateAllowed(value){if(!value)return false;const [year,month,day]=value.split('-').map(Number);return [0,4].includes(new Date(year,month-1,day).getDay())}
 function showPastServiceDateError(){openModal(`<div class="confirm"><div class="danger-icon">!</div><h3>Past date not allowed</h3><p>You can't schedule a service for a date that has already passed. Choose today or a future date.</p><div class="form-actions"><button class="btn btn-primary" onclick="closeModal()">Close</button></div></div>`)}
@@ -370,7 +398,7 @@ function todayDateStringFor(date){return `${date.getFullYear()}-${String(date.ge
 function availabilityErrorMessage(error){const message=error?.message||'';if(error?.code==='42703'||error?.code==='PGRST204'||(message.includes('musician_availability')&&message.includes('status')))return 'Availability needs a database update. In Supabase SQL Editor, run supabase/migration_availability_status.sql, then reload this page.';return message||'Unable to load availability.'}
 
 function selectAvailabilityStatus(status){availabilitySelectedStatus=availabilitySelectedStatus===status?null:status;document.querySelectorAll('.availability-marker').forEach(marker=>{const selected=marker.dataset.status===availabilitySelectedStatus;marker.classList.toggle('selected',selected);marker.setAttribute('aria-pressed',String(selected))})}
-function updateAvailabilitySaveButton(){const count=Object.keys(availabilityPendingChanges).length,button=$('saveAvailabilityBtn');button.disabled=count===0||button.dataset.saving==='true';$('availabilityHelp').textContent=count?`${count} unsaved change${count===1?'':'s'}. Save your changes when you're done.`:'Drag a marker onto a future Sunday or Thursday. On touch devices, tap a marker, then tap a date.'}
+function updateAvailabilitySaveButton(){const count=Object.keys(availabilityPendingChanges).length;const button=$('saveAvailabilityBtn');if(button){button.disabled=count===0||button.dataset.saving==='true'};const help=$('availabilityHelp');if(help)help.textContent=count?`${count} unsaved change${count===1?'':'s'}. Save your changes when you're done.`:'Drag a marker onto a future Sunday or Thursday. On touch devices, tap a marker, then tap a date.'}
 function discardUnsavedChanges(){availabilityPendingChanges={};modalEditSnapshot=null;updateAvailabilitySaveButton();dismissModal();renderAvailabilityCalendar()}
 async function renderAvailabilityCalendar(){
   if(!currentProfile?.musician_id)return;
@@ -418,7 +446,7 @@ async function handleScheduleDateChange(input,targetId,prefix){if(!validateServi
 
 async function viewSchedule(id){const s=schedules.find(x=>x.id===id);if(!s)return;const {data,error}=await supabaseClient.from('schedule_assignments').select('position_id,musician_id,positions(name),musicians(name)').eq('schedule_id',id);if(error)return toast(error.message);openModal(`<div class="modal-head"><div><p class="eyebrow">LINEUP</p><h3>${esc(s.title)}</h3><p class="muted">${esc(s.service_date)}</p></div><button class="close-btn" onclick="closeModal()">×</button></div><div class="lineup-grid">${sortLineupAssignments(data||[]).map(a=>`<div class="lineup-card"><span>${esc(a.positions.name)}</span><strong>${esc(a.musicians.name)}</strong></div>`).join('')||'<p class="muted">No assignments yet.</p>'}</div>`)}
 
-function renderCalendar(){const y=calendarDate.getFullYear(),m=calendarDate.getMonth(),first=new Date(y,m,1).getDay(),days=new Date(y,m+1,0).getDate(),today=todayDateString();$('calendarTitle').textContent=calendarDate.toLocaleString(undefined,{month:'long',year:'numeric'});let h=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(x=>`<div class="cal-label">${x}</div>`).join('');for(let i=0;i<first;i++)h+='<div class="cal-cell empty"></div>';for(let d=1;d<=days;d++){const date=`${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`,ss=date>=today?schedules.filter(s=>s.service_date===date):[];h+=`<div class="cal-cell"><b>${d}</b>${ss.map(s=>`<button class="event" onclick="viewSchedule('${s.id}')">${esc(s.title)}${scheduleConflictIndicator(s)}</button>`).join('')}</div>`}$('calendar').innerHTML=h}
+function renderCalendar(){const title=$('calendarTitle');if(!title)return;const calendar=$('calendar');if(!calendar)return;const y=calendarDate.getFullYear(),m=calendarDate.getMonth(),first=new Date(y,m,1).getDay(),days=new Date(y,m+1,0).getDate(),today=todayDateString();title.textContent=calendarDate.toLocaleString(undefined,{month:'long',year:'numeric'});let h=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(x=>`<div class="cal-label">${x}</div>`).join('');for(let i=0;i<first;i++)h+='<div class="cal-cell empty"></div>';for(let d=1;d<=days;d++){const date=`${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`,ss=date>=today?schedules.filter(s=>s.service_date===date):[];h+=`<div class="cal-cell"><b>${d}</b>${ss.map(s=>`<button class="event" onclick="viewSchedule('${s.id}')">${esc(s.title)}${scheduleConflictIndicator(s)}</button>`).join('')}</div>`}calendar.innerHTML=h}
 
 async function renderMyLineup(){const request=++myLineupRenderRequest,myId=currentProfile.musician_id;if(!myId){$('myLineup').innerHTML='<p class="muted">No musician profile linked.</p>';return}let entry=myLineupCache,data;if(entry?.musicianId===myId&&(entry.promise||Date.now()-entry.cachedAt<30000)){try{data=entry.promise?await entry.promise:entry.data}catch(error){if(request===myLineupRenderRequest)$('myLineup').innerHTML=`<p class="muted">${esc(error.message)}</p>`;return}}else{entry={musicianId:myId,data:null,cachedAt:0,promise:null};entry.promise=supabaseClient.from('schedule_assignments').select('schedule_id,position_id,positions(name),schedules(id,title,service_date)').eq('musician_id',myId).then(({data,error})=>{if(error)throw error;return data||[]});myLineupCache=entry;try{data=await entry.promise;entry.data=data;entry.cachedAt=Date.now();entry.promise=null}catch(error){if(myLineupCache===entry)myLineupCache=null;if(request===myLineupRenderRequest)$('myLineup').innerHTML=`<p class="muted">${esc(error.message)}</p>`;return}}if(request!==myLineupRenderRequest)return;const map={};data.forEach(x=>(map[x.schedule_id]??=[]).push(x));const items=Object.values(map).filter(a=>a[0].schedules.service_date>=todayDateString()).sort((a,b)=>a[0].schedules.service_date.localeCompare(b[0].schedules.service_date));$('myLineup').innerHTML=items.map(a=>`<div class="glass-card schedule-item"><div><h3>${esc(a[0].schedules.title)}</h3><p>${esc(a[0].schedules.service_date)}</p></div><div>${sortLineupAssignments(a).map(x=>`<span class="pill">${esc(x.positions.name)}</span>`).join('')}</div></div>`).join('')||'<p class="muted">You have no upcoming assignments.</p>'}
 
@@ -435,7 +463,7 @@ function renderEditRows(assignments, unavailable=new Set()){
 }
 function checkBuilderDuplicates(prefix='ns'){const used={},duplicates=new Set();document.querySelectorAll(`.${prefix}-select`).forEach(s=>{if(s.value){if(used[s.value])duplicates.add(s.value);used[s.value]=s.dataset.position}});document.querySelectorAll(`.${prefix}-select`).forEach(s=>s.classList.toggle('conflict',duplicates.has(s.value)));return duplicates.size===0}
 async function saveNewSchedule(){const title=$('nsTitle').value.trim(),date=$('nsDate').value;if(!title||!date)return toast('Schedule title and date are required.');if(isPastServiceDate(date))return showPastServiceDateError();if(!isServiceDateAllowed(date))return toast('Services can only be scheduled on Sundays or Thursdays.');if(!await validateLineup('ns',date))return;const {data:s,error}=await supabaseClient.from('schedules').insert({title,service_date:date}).select().single();if(error)return toast(error.message);const rows=[...document.querySelectorAll('.ns-select')].map(x=>({schedule_id:s.id,position_id:x.dataset.position,musician_id:x.value}));const {error:e}=await supabaseClient.from('schedule_assignments').insert(rows);if(e){const {error:rollbackError}=await supabaseClient.from('schedules').delete().eq('id',s.id);return toast(rollbackError?`${e.message} Schedule cleanup failed: ${rollbackError.message}`:e.message)}dismissModal();myLineupCache=null;schedules=await getSchedules();renderDashboard();renderCalendar();const emailResult=await notifyScheduledMusicians(s.id,rows.map(row=>row.musician_id));toast(`Schedule created. ${emailResult}`)}
-async function editSchedule(id){if(currentProfile.role!=='admin')return;const s=schedules.find(x=>x.id===id);if(!s)return;const {data,error}=await supabaseClient.from('schedule_assignments').select('position_id,musician_id').eq('schedule_id',id);if(error)return toast(error.message);editingScheduleAssignments=data||[];openModal(`<div class="modal-head"><div><p class="eyebrow">ADMIN</p><h3>Edit Worship Schedule</h3></div><button class="close-btn" onclick="closeModal()">×</button></div><label>Schedule title</label><input id="esTitle" class="input" value="${esc(s.title)}"><label>Service date</label><input id="esDate" type="date" class="input" value="${esc(s.service_date)}" min="${todayDateString()}" onchange="handleScheduleDateChange(this,'esAvailability','es')" required><small class="muted">Services are available on Sundays and Thursdays only.</small><div class="availability-preview"><strong>Available musicians</strong><div id="esAvailability"></div></div><label>Lineup</label><div id="esAssignments"><p class="muted">Loading musician availability...</p></div><div class="form-actions"><button class="btn btn-secondary" onclick="closeModal()">Cancel</button><button id="saveEditedScheduleButton" class="btn btn-primary" onclick="saveEditedSchedule('${id}')">Save Changes</button></div>`);renderScheduleAvailability(s.service_date,'esAvailability');const unavailable=await getUnavailableMusicianIds(s.service_date);if(unavailable)renderEditRows(editingScheduleAssignments,unavailable);armModalUnsavedChangesGuard()}
+async function editSchedule(id){if(!currentProfile||currentProfile.role!=='admin')return;const s=schedules.find(x=>x.id===id);if(!s)return;const {data,error}=await supabaseClient.from('schedule_assignments').select('position_id,musician_id').eq('schedule_id',id);if(error)return toast(error.message);editingScheduleAssignments=data||[];openModal(`<div class="modal-head"><div><p class="eyebrow">ADMIN</p><h3>Edit Worship Schedule</h3></div><button class="close-btn" onclick="closeModal()">×</button></div><label>Schedule title</label><input id="esTitle" class="input" value="${esc(s.title)}"><label>Service date</label><input id="esDate" type="date" class="input" value="${esc(s.service_date)}" min="${todayDateString()}" onchange="handleScheduleDateChange(this,'esAvailability','es')" required><small class="muted">Services are available on Sundays and Thursdays only.</small><div class="availability-preview"><strong>Available musicians</strong><div id="esAvailability"></div></div><label>Lineup</label><div id="esAssignments"><p class="muted">Loading musician availability...</p></div><div class="form-actions"><button class="btn btn-secondary" onclick="closeModal()">Cancel</button><button id="saveEditedScheduleButton" class="btn btn-primary" onclick="saveEditedSchedule('${id}')">Save Changes</button></div>`);renderScheduleAvailability(s.service_date,'esAvailability');const unavailable=await getUnavailableMusicianIds(s.service_date);if(unavailable)renderEditRows(editingScheduleAssignments,unavailable);armModalUnsavedChangesGuard()}
 async function saveEditedSchedule(id){
   if(currentProfile?.role!=='admin')return toast('Only administrators can edit services.');
   if(savingScheduleIds.has(id))return;
@@ -465,18 +493,18 @@ async function saveEditedSchedule(id){
 async function deleteSchedule(id){if(currentProfile?.role!=='admin')return toast('Only administrators can delete schedules.');const schedule=schedules.find(item=>item.id===id);if(!schedule)return;openModal(`<div class="confirm"><div class="danger-icon">!</div><h3>Delete schedule?</h3><p>Delete <strong>${esc(schedule.title)}</strong> on <strong>${esc(schedule.service_date)}</strong>? Its lineup assignments will also be removed.</p><div class="form-actions"><button class="btn btn-secondary" onclick="closeModal()">Cancel</button><button class="btn btn-danger" onclick="confirmDeleteSchedule('${id}')">Delete Schedule</button></div></div>`)}
 async function confirmDeleteSchedule(id){if(currentProfile?.role!=='admin')return toast('Only administrators can delete schedules.');const {data:assignments,error:readError}=await supabaseClient.from('schedule_assignments').select('position_id,musician_id').eq('schedule_id',id);if(readError)return toast(readError.message);const {error:assignmentError}=await supabaseClient.from('schedule_assignments').delete().eq('schedule_id',id);if(assignmentError)return toast(assignmentError.message);const {error:scheduleError}=await supabaseClient.from('schedules').delete().eq('id',id);if(scheduleError){if(assignments?.length){const {error:restoreError}=await supabaseClient.from('schedule_assignments').insert(assignments.map(row=>({...row,schedule_id:id})));if(restoreError)return toast(`Schedule deletion failed: ${scheduleError.message}. Restoring lineup assignments also failed: ${restoreError.message}`)}return toast(scheduleError.message)}dismissModal();myLineupCache=null;schedules=await getSchedules();renderDashboard();renderCalendar();await renderMyLineup();toast('Schedule and lineup deleted.')}
 
-async function renderUsers(){if(currentProfile.role!=='admin')return;const q=($('userSearch').value||'').toLowerCase(),r=$('roleFilter').value;const rows=users.filter(u=>(!q||u.name.toLowerCase().includes(q)||u.email.toLowerCase().includes(q))&&(!r||u.role===r));$('usersTable').innerHTML=`<table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Positions</th><th>Actions</th></tr></thead><tbody>${rows.map(u=>`<tr><td>${esc(u.name)}</td><td>${esc(u.email)}</td><td><span class="pill">${esc(u.role)}</span></td><td><span class="pill">${esc(u.status)}</span></td><td>${(u.musicians?.musician_positions||[]).map(x=>esc(x.positions.name)).join(', ')||'—'}</td><td><button class="btn btn-secondary" onclick="editUser('${u.id}')">Edit</button> <button class="btn btn-danger" onclick="deleteUser('${u.id}')">Delete</button></td></tr>`).join('')}</tbody></table>`;$('statUsers').textContent=users.length}
+async function renderUsers(){if(!$('userSearch')||currentProfile?.role!=='admin')return;const q=($('userSearch').value||'').toLowerCase(),r=$('roleFilter').value;const rows=users.filter(u=>(!q||u.name.toLowerCase().includes(q)||u.email.toLowerCase().includes(q))&&(!r||u.role===r));if($('usersTable'))$('usersTable').innerHTML=`<table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Positions</th><th>Actions</th></tr></thead><tbody>${rows.map(u=>`<tr><td>${esc(u.name)}</td><td>${esc(u.email)}</td><td><span class="pill">${esc(u.role)}</span></td><td><span class="pill">${esc(u.status)}</span></td><td>${(u.musicians?.musician_positions||[]).map(x=>esc(x.positions.name)).join(', ')||'—'}</td><td><button class="btn btn-secondary" onclick="editUser('${u.id}')">Edit</button> <button class="btn btn-danger" onclick="deleteUser('${u.id}')">Delete</button></td></tr>`).join('')}</tbody></table>`;if($('statUsers'))$('statUsers').textContent=users.length}
 function deleteUser(id){if(currentProfile?.role!=='admin')return toast('Only administrators can delete users.');if(id===session?.user?.id)return toast('You cannot delete your own account.');const user=users.find(item=>item.id===id);if(!user)return;const linkedMusician=Boolean(user.musician_id);openModal(`<div class="confirm"><div class="danger-icon">!</div><h3>Delete user account?</h3><p>Permanently delete <strong>${esc(user.name||user.email)}</strong> and their login account? This cannot be undone.${linkedMusician?' Their linked musician and schedule assignments will also be deleted; schedules will remain.':''}</p><div class="form-actions"><button class="btn btn-secondary" onclick="closeModal()">Cancel</button><button id="confirmDeleteUserButton" class="btn btn-danger" onclick="confirmDeleteUser('${id}')">Delete User</button></div></div>`)}
 async function confirmDeleteUser(id){if(currentProfile?.role!=='admin')return toast('Only administrators can delete users.');if(id===session?.user?.id)return toast('You cannot delete your own account.');const button=$('confirmDeleteUserButton');if(button){button.disabled=true;button.textContent='Deleting...'}try{const {data,error}=await supabaseClient.functions.invoke('delete-user',{body:{user_id:id}});if(error){const body=error.context instanceof Response?await error.context.json():null;throw new Error(body?.message||error.message)}dismissModal();users=await getAllUsers();musicians=await getMusicians();schedules=await getSchedules();renderUsers();renderMusicians();renderDashboard();renderCalendar();myLineupCache=null;await renderMyLineup();await refreshScheduleConflicts();toast(data?.message||'User account deleted.')}catch(error){toast(`Unable to delete user: ${error.message}`);if(button?.isConnected){button.disabled=false;button.textContent='Delete User'}}}
 async function editUser(id){const u=users.find(x=>x.id===id);if(!u)return;openModal(`<div class="modal-head"><h3>Edit User</h3><button class="close-btn" onclick="closeModal()">×</button></div><label>Name</label><input id="euName" class="input" value="${esc(u.name)}"><label>Email</label><input class="input" value="${esc(u.email)}" disabled><label>Role</label><select id="euRole" class="input"><option value="user" ${u.role==='user'?'selected':''}>User</option><option value="admin" ${u.role==='admin'?'selected':''}>Admin</option></select><label>Status</label><select id="euStatus" class="input"><option value="active" ${u.status==='active'?'selected':''}>Active</option><option value="inactive" ${u.status==='inactive'?'selected':''}>Inactive</option></select><label>Dedicated positions</label><div id="euPos" class="checkbox-grid compact">${positions.map(p=>{const yes=(u.musicians?.musician_positions||[]).some(x=>x.position_id===p.id);return `<label class="checkbox-option"><input type="checkbox" value="${p.id}" ${yes?'checked':''}><span>${esc(p.name)}</span></label>`}).join('')}</div><div class="form-actions"><button class="btn btn-secondary" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="saveUser('${id}')">Save</button></div>`);armModalUnsavedChangesGuard()}
 async function saveUser(id){const u=users.find(x=>x.id===id),name=$('euName').value.trim(),role=$('euRole').value,status=$('euStatus').value,ids=[...document.querySelectorAll('#euPos input:checked')].map(x=>x.value);if(!name||!ids.length)return toast('Name and at least one position are required.');const {error}=await supabaseClient.from('profiles').update({name,role,status,updated_at:new Date().toISOString()}).eq('id',id);if(error)return toast(error.message);if(u.musician_id){const {error:e1}=await supabaseClient.from('musicians').update({name,active:status==='active'}).eq('id',u.musician_id);if(e1)return toast(e1.message);const {error:e2}=await supabaseClient.from('musician_positions').delete().eq('musician_id',u.musician_id);if(e2)return toast(e2.message);const {error:e3}=await supabaseClient.from('musician_positions').insert(ids.map(position_id=>({musician_id:u.musician_id,position_id})));if(e3)return toast(e3.message)}dismissModal();await boot(session);switchView('users');toast('User updated.')}
 
-function renderMusicians(){if(currentProfile.role!=='admin')return;$('musicianList').innerHTML=musicians.map(m=>`<div class="list-row"><div><strong>${esc(m.name)}</strong><small>${(m.musician_positions||[]).map(x=>esc(x.positions.name)).join(', ')||'No positions'} ${m.active?'':'· Archived'}</small></div><div class="row-actions"><button class="btn btn-secondary" onclick="editMusician('${m.id}')">Edit</button><button class="btn btn-danger" onclick="deleteMusician('${m.id}')">Delete</button></div></div>`).join('')||'<p class="muted">No musicians.</p>'}
+function renderMusicians(){if(!currentProfile||currentProfile.role!=='admin')return;const list=$('musicianList');if(!list)return;list.innerHTML=musicians.map(m=>`<div class="list-row"><div><strong>${esc(m.name)}</strong><small>${(m.musician_positions||[]).map(x=>esc(x.positions.name)).join(', ')||'No positions'} ${m.active?'':'· Archived'}</small></div><div class="row-actions"><button class="btn btn-secondary" onclick="editMusician('${m.id}')">Edit</button><button class="btn btn-danger" onclick="deleteMusician('${m.id}')">Delete</button></div></div>`).join('')||'<p class="muted">No musicians.</p>'}
 async function editMusician(id){const m=musicians.find(x=>x.id===id);if(!m)return;openModal(`<div class="modal-head"><h3>Edit Musician</h3><button class="close-btn" onclick="closeModal()">×</button></div><label>Name</label><input id="emName" class="input" value="${esc(m.name)}"><label>Dedicated positions</label><div id="emPos" class="checkbox-grid compact">${positions.map(p=>{const yes=(m.musician_positions||[]).some(x=>x.position_id===p.id);return `<label class="checkbox-option"><input type="checkbox" value="${p.id}" ${yes?'checked':''}><span>${esc(p.name)}</span></label>`}).join('')}</div><div class="form-actions"><button class="btn btn-secondary" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="saveMusician('${id}')">Save</button></div>`);armModalUnsavedChangesGuard()}
 async function saveMusician(id){const m=musicians.find(x=>x.id===id),name=$('emName').value.trim(),ids=[...document.querySelectorAll('#emPos input:checked')].map(x=>x.value);if(!name||!ids.length)return toast('Name and at least one position are required.');const {error}=await supabaseClient.from('musicians').update({name}).eq('id',id);if(error)return toast(error.message);const {error:e1}=await supabaseClient.from('musician_positions').delete().eq('musician_id',id);if(e1)return toast(e1.message);const {error:e2}=await supabaseClient.from('musician_positions').insert(ids.map(position_id=>({musician_id:id,position_id})));if(e2)return toast(e2.message);dismissModal();musicians=await getMusicians();renderMusicians();if(currentProfile.musician_id===id){currentProfile=await getProfile();renderMyPositions()}toast('Musician updated.')}
 async function deleteMusician(id){if(currentProfile?.role!=='admin')return toast('Only administrators can delete musicians.');const m=musicians.find(x=>x.id===id);if(!m)return;openModal(`<div class="confirm"><div class="danger-icon">!</div><h3>Delete musician?</h3><p>Permanently delete <strong>${esc(m.name)}</strong>${m.active?'':' (archived)'} and any linked login account? This cannot be undone. Existing schedules will remain, but this musician's lineup assignments will be removed.</p><div class="form-actions"><button class="btn btn-secondary" onclick="closeModal()">Cancel</button><button class="btn btn-danger" onclick="confirmDeleteMusician('${id}')">Delete Musician</button></div></div>`)}
 async function confirmDeleteMusician(id){if(currentProfile?.role!=='admin')return toast('Only administrators can delete musicians.');const {data,error}=await supabaseClient.functions.invoke('delete-musician',{body:{musician_id:id}});if(error){const body=error.context instanceof Response?await error.context.json():null;return toast(body?.message||error.message)}dismissModal();musicians=await getMusicians();users=await getAllUsers();renderMusicians();renderUsers();toast(data?.message||'Musician and linked account deleted.')}
-$('addMusicianBtn').onclick=()=>{openModal(`<div class="modal-head"><h3>Add Musician</h3><button class="close-btn" onclick="closeModal()">×</button></div><label>Name</label><input id="amName" class="input"><label>Positions</label><div id="amPos" class="checkbox-grid compact">${positions.map(p=>`<label class="checkbox-option"><input type="checkbox" value="${p.id}"><span>${esc(p.name)}</span></label>`).join('')}</div><div class="form-actions"><button class="btn btn-secondary" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="saveNewMusician()">Save</button></div>`);armModalUnsavedChangesGuard()};
+if($('addMusicianBtn'))$('addMusicianBtn').onclick=()=>{openModal(`<div class="modal-head"><h3>Add Musician</h3><button class="close-btn" onclick="closeModal()">×</button></div><label>Name</label><input id="amName" class="input"><label>Positions</label><div id="amPos" class="checkbox-grid compact">${positions.map(p=>`<label class="checkbox-option"><input type="checkbox" value="${p.id}"><span>${esc(p.name)}</span></label>`).join('')}</div><div class="form-actions"><button class="btn btn-secondary" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="saveNewMusician()">Save</button></div>`);armModalUnsavedChangesGuard()};
 async function saveNewMusician(){const name=$('amName').value.trim(),ids=[...document.querySelectorAll('#amPos input:checked')].map(x=>x.value);if(!name||!ids.length)return toast('Name and position are required.');const {data,error}=await supabaseClient.from('musicians').insert({name}).select().single();if(error)return toast(error.message);const {error:e}=await supabaseClient.from('musician_positions').insert(ids.map(position_id=>({musician_id:data.id,position_id})));if(e){await supabaseClient.from('musicians').delete().eq('id',data.id);return toast(e.message)}dismissModal();musicians=await getMusicians();renderMusicians();toast('Musician added.')}
 
 function subscribeRealtime(){if(realtimeChannel)return;realtimeChannel=supabaseClient.channel('worshipflow-v4-live').on('postgres_changes',{event:'*',schema:'public',table:'schedules'},async()=>{schedules=await getSchedules();myLineupCache=null;await refreshScheduleConflicts(true);renderMyLineup()}).on('postgres_changes',{event:'*',schema:'public',table:'schedule_assignments'},async()=>{myLineupCache=null;await refreshScheduleConflicts(true);renderMyLineup()}).on('postgres_changes',{event:'*',schema:'public',table:'musician_availability'},async(payload)=>{if(payload.new?.service_date)scheduleAvailabilityCache.delete(payload.new.service_date);if(payload.old?.service_date)scheduleAvailabilityCache.delete(payload.old.service_date);await refreshScheduleConflicts(true)}).on('postgres_changes',{event:'*',schema:'public',table:'musicians'},async()=>{musicians=await getMusicians();if(currentProfile?.role==='admin')renderMusicians();renderMyPositions();renderDashboard();renderCalendar()}).on('postgres_changes',{event:'*',schema:'public',table:'profiles'},async()=>{if(session){try{const previousRole=currentProfile.role;currentProfile=await getProfile();if(previousRole!==currentProfile.role){scheduleAvailabilityCache.clear();await refreshScheduleConflicts()}if(currentProfile.role==='admin'){users=await getAllUsers();renderUsers()}renderDashboard();renderCalendar();renderMyPositions();document.querySelectorAll('.admin-only').forEach(x=>x.classList.toggle('hidden',currentProfile.role!=='admin'))}catch(e){console.warn(e)}}}).subscribe()}
