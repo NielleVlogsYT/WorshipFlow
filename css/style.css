@@ -235,6 +235,7 @@ overflow: hidden;
 }
 
 .nav {
+  text-decoration: none;
   border: 1px solid rgba(22, 139, 255, 0.3);
   border-radius: 12px;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
@@ -2156,24 +2157,171 @@ body:has(#app:not(.hidden)) .sea {
   margin: 0 auto;
 }
 
-.profile-grid {
+.profile-summary {
+  max-width: 840px;
+}
+
+.profile-summary-list {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: start;
-  gap: 22px;
-}
-
-.profile-form {
-  min-width: 0;
-}
-
-#profilePositions {
-  margin-top: 10px;
-}
-
-#profilePositions .muted {
+  gap: 14px;
   margin: 0;
 }
+
+.profile-summary-list > div {
+  display: grid;
+  grid-template-columns: minmax(110px, 160px) minmax(0, 1fr);
+  gap: 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(164, 195, 226, .16);
+}
+
+.profile-summary-list > div:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.profile-summary-list dt {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.profile-summary-list dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.profile-page-card {
+  max-width: 540px;
+  max-height: calc(100vh - 40px);
+  max-height: calc(100svh - 40px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.profile-save-flash {
+  position: fixed;
+  top: 24px;
+  left: 50%;
+  z-index: 1200;
+  width: min(calc(100% - 32px), 520px);
+  padding: 18px 22px;
+  transform: translateX(-50%);
+  border: 1px solid rgba(93, 202, 143, .45);
+  border-radius: 12px;
+  background: #123523;
+  color: #d7ffe6;
+  font-size: 18px;
+  font-weight: 700;
+  text-align: center;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, .55);
+}
+
+.profile-save-flash[hidden] {
+  display: none;
+}
+
+.profile-step-label {
+  margin: -12px 0 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.profile-step-review {
+  margin-bottom: 16px;
+  padding: 12px;
+  border: 1px solid rgba(164, 195, 226, .2);
+  border-radius: 12px;
+  background: rgba(18, 21, 31, .75);
+}
+
+.profile-step-review p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.profile-step-review p + p {
+  margin-top: 6px;
+}
+
+.profile-position-list {
+  max-height: 220px;
+  overflow-y: auto;
+  align-content: start;
+}
+
+.profile-step-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+  padding: 10px 0 2px;
+  border-top: 1px solid rgba(164, 195, 226, .2);
+  background: #10151f;
+}
+
+.profile-step-actions .btn {
+  min-width: 0;
+  margin-top: 0;
+  padding: 10px;
+}
+
+.profile-page-links {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 18px;
+  font-size: 13px;
+}
+
+.profile-page-links a {
+  color: #b7d8ff;
+  text-decoration: none;
+}
+
+.profile-page-links a:hover {
+  text-decoration: underline;
+}
+
+.profile-photo-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.profile-photo-preview {
+  width: 88px;
+  height: 88px;
+  flex: 0 0 88px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #121212;
+}
+
+.profile-photo-help {
+  margin: 8px 0 0;
+  font-size: 12px;
+}
+
+.profile-photo-message {
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+
+.profile-back-link {
+  display: block;
+  margin-top: 16px;
+  text-align: center;
+  text-decoration: none;
+}
+
+
 
 #app .form-msg {
   min-height: 0;
@@ -2199,9 +2347,6 @@ body:has(#app:not(.hidden)) .sea {
     padding: 24px 20px;
   }
 
-  .profile-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 @media (max-width: 600px) {
@@ -2249,9 +2394,6 @@ body:has(#app:not(.hidden)) .sea {
     padding: 22px 16px;
   }
 
-  .profile-grid {
-    gap: 16px;
-  }
 }
 
 #app .topbar {
@@ -2570,7 +2712,7 @@ body:has(#app:not(.hidden)) .sea {
 #app .view > .page-head,
 #app .view > .stats-grid,
 #app .view > .grid-2,
-#app .view > .profile-grid,
+#app .view > .profile-summary,
 #app .view > .section-card,
 #app .view > .schedule-list {
   animation: dashboardContentEnter .36s cubic-bezier(.2, .75, .25, 1) both;
@@ -2581,7 +2723,7 @@ body:has(#app:not(.hidden)) .sea {
 }
 
 #app .view > .grid-2,
-#app .view > .profile-grid,
+#app .view > .profile-summary,
 #app .view > .section-card,
 #app .view > .schedule-list {
   animation-delay: .08s;

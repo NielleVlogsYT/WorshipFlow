@@ -75,6 +75,8 @@ The built-in Supabase email service is restricted to authorized team addresses a
 
 For an existing v4 database, run `supabase/migration_profile_self_management.sql` to enable profile editing and allow users to manage only their own musician positions. New installations can use the updated `supabase/schema_v4.sql`.
 
+The standalone `updateprofile.html` page lets signed-in users update their name and email and upload a private profile picture. Each photo is stored under a generated UUID filename, and the page reports both the selected original filename and stored path after upload. Run the latest `supabase/migration_profile_photos.sql` in Supabase SQL Editor to enable photo uploads and generated filenames.
+
 For an existing database, also run `supabase/migration_signup_duplicate_guard.sql` to enable case-insensitive duplicate-name checks and uniqueness for profile names. The signup name check also checks existing Auth users. Supabase Auth prevents duplicate email accounts; the signup form detects Supabase's duplicate-email response and asks the user to log in or use another address.
 
 Password reset emails open the dedicated `reset-password.html` page. After changing the password, users return to the login page and sign in with the new password. Email changes follow the project's Supabase confirmation settings. When confirmation is required, users must verify the new address before it becomes active. Profile password changes require the current password.

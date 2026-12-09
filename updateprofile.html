@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Update Profile — WorshipFLOW</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="sea" aria-hidden="true"></div>
+<div id="authScreen" class="auth-screen login-open login-only">
+  <main class="auth-layout">
+    <section class="auth-card glass-card profile-page-card" aria-labelledby="profileHeading">
+      <div class="auth-card-heading">
+        <p class="eyebrow">ACCOUNT</p>
+        <h1 id="profileHeading">Update profile</h1>
+        <p class="muted">Manage your account details and positions.</p>
+      </div>
+      <p id="profileStepLabel" class="profile-step-label">Step 1 of 2</p>
+      <p id="profileLoadMessage" class="form-msg" aria-live="polite"></p>
+      <form id="profileForm" novalidate>
+        <section id="profileStep1">
+          <label for="profileName">Name</label>
+          <input id="profileName" class="input" autocomplete="name" required>
+          <label for="profileEmail">Email</label>
+          <input id="profileEmail" class="input" type="email" autocomplete="email" required>
+          <label for="profileRole">Role</label>
+          <input id="profileRole" class="input" readonly aria-readonly="true">
+          <button id="nextProfileStep" class="btn btn-primary full" type="button" disabled>Next</button>
+        </section>
+        <section id="profileStep2" hidden>
+          <div class="profile-step-review" aria-label="Details from Step 1">
+            <p><strong>Name:</strong> <span id="profileReviewName"></span></p>
+            <p><strong>Email:</strong> <span id="profileReviewEmail"></span></p>
+          </div>
+          <label>Position(s)</label>
+          <div id="profilePositions" class="checkbox-grid compact profile-position-list"></div>
+          <p id="positionsMessage" class="muted profile-photo-help"></p>
+          <label for="profilePhoto">Profile picture</label>
+          <div class="profile-photo-row">
+            <img id="profilePhotoPreview" class="profile-photo-preview" width="88" height="88" alt="Profile picture" hidden>
+            <input id="profilePhoto" class="input" type="file" accept="image/png,image/jpeg,image/webp">
+          </div>
+          <p class="muted profile-photo-help">PNG, JPEG, or WebP. Maximum file size: 5 MB.</p>
+          <button id="uploadPhotoButton" class="btn btn-secondary full" type="button" disabled>Upload picture</button>
+          <p id="photoMessage" class="form-msg profile-photo-message" aria-live="polite"></p>
+          <p id="profileMessage" class="form-msg" aria-live="polite"></p>
+          <div class="profile-step-actions">
+            <button id="backProfileStep" class="btn btn-secondary" type="button">Back</button>
+            <button id="saveProfileButton" class="btn btn-primary" type="submit" disabled>Save profile</button>
+          </div>
+        </section>
+      </form>
+      <nav id="profilePageLinks" class="profile-page-links" aria-label="Profile navigation">
+        <a href="index.html">Back to WorshipFLOW</a>
+        <a href="index.html#profile">More profile settings</a>
+      </nav>
+    </section>
+  </main>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/config.js"></script>
+<script src="js/supabase.js"></script>
+<script src="js/update-profile.js?v=5"></script>
+</body>
+</html>

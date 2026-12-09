@@ -124,7 +124,7 @@
 <button class="nav" data-view="calendar">▦ <span>Calendar</span></button>
 <button class="nav" data-view="lineup">♫ <span>My Lineup</span></button>
 <button class="nav" id="availabilityNav" data-view="availability">◷ <span>Availability</span></button>
-<button class="nav" id="profileNav" data-view="profile">♙ <span>Update Profile</span></button>
+<a class="nav" id="profileNav" href="updateprofile.html">♙ <span>Update Profile</span></a>
 <button class="nav admin-only" data-view="users">♙ <span>User Management</span></button>
 <button class="nav admin-only" data-view="musicians">⚙ <span>Musicians</span></button>
 </aside>
@@ -139,28 +139,34 @@
 <section id="lineupView" class="view hidden"><div class="page-head"><div><p class="eyebrow">MY LINEUP</p><h2>My Lineup</h2><p class="muted">Your assigned worship services.</p></div></div><div id="myLineup" class="schedule-list"></div></section>
 <section id="availabilityView" class="view hidden"><div class="page-head"><div><p class="eyebrow">MY AVAILABILITY</p><h2>Availability</h2><p class="muted">Drag a status onto a Sunday or Thursday to update your availability.</p></div></div><div class="glass-card section-card"><div class="availability-toolbar"><div class="availability-markers" aria-label="Availability markers"><button class="availability-marker available" draggable="true" data-status="available" aria-pressed="false"><span aria-hidden="true">✓</span> Available</button><button class="availability-marker unavailable" draggable="true" data-status="not_available" aria-pressed="false"><span aria-hidden="true">×</span> Not available</button></div><p id="availabilityHelp" class="muted">Drag a marker onto a future Sunday or Thursday. On touch devices, tap a marker, then tap a date.</p><button class="btn btn-primary" id="saveAvailabilityBtn" type="button" disabled>Save Changes</button></div><div class="calendar-head"><button class="icon-btn" id="prevAvailabilityMonth" aria-label="Previous month">‹</button><h3 id="availabilityCalendarTitle"></h3><button class="icon-btn" id="nextAvailabilityMonth" aria-label="Next month">›</button></div><div id="availabilityCalendar" class="availability-calendar" aria-label="Availability calendar"></div><div class="availability-legend"><span><i class="legend-dot available"></i> Available</span><span><i class="legend-dot unavailable"></i> Not available</span><span><i class="legend-dot unmarked"></i> Not marked</span></div></div></section>
 <section id="profileView" class="view hidden">
-  <div class="page-head"><div><p class="eyebrow">ACCOUNT</p><h2>Profile</h2><p class="muted">Manage your name, positions, email, and password.</p></div></div>
-  <div class="profile-grid">
-    <form id="profileForm" class="glass-card section-card profile-form">
-      <div class="section-head"><div><h3>Personal information</h3><p class="muted">Update the details associated with your account.</p></div></div>
-      <label for="profileName">Name</label><input id="profileName" class="input" autocomplete="name" required>
-      <label for="profileEmail">Email</label><input id="profileEmail" class="input" type="email" autocomplete="email" required>
-      <label>Position(s)</label><div id="profilePositions" class="checkbox-grid compact"></div>
-      <button class="btn btn-primary full" type="submit">Save profile</button><p id="profileMsg" class="form-msg" aria-live="polite"></p>
-    </form>
-    <form id="profilePasswordForm" class="glass-card section-card profile-form">
-      <div class="section-head"><div><h3>Change password</h3><p class="muted">Choose a new password you have not used before.</p></div></div>
-      <label for="profileCurrentPassword">Current password</label><div class="password-field"><input id="profileCurrentPassword" class="input" type="password" autocomplete="current-password" required><button class="password-toggle" type="button" data-password-target="profileCurrentPassword" aria-label="Show password" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle><path class="eye-slash" d="m4 4 16 16"></path></svg></button></div>
-      <label for="profileNewPassword">New password</label><div class="password-field"><input id="profileNewPassword" class="input" type="password" autocomplete="new-password" minlength="6" required><button class="password-toggle" type="button" data-password-target="profileNewPassword" aria-label="Show password" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle><path class="eye-slash" d="m4 4 16 16"></path></svg></button></div>
-      <label for="profileConfirmPassword">Confirm new password</label><div class="password-field"><input id="profileConfirmPassword" class="input" type="password" autocomplete="new-password" minlength="6" required><button class="password-toggle" type="button" data-password-target="profileConfirmPassword" aria-label="Show password" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle><path class="eye-slash" d="m4 4 16 16"></path></svg></button></div>
-      <button class="btn btn-primary full" type="submit">Update password</button><p id="profilePasswordMsg" class="form-msg" aria-live="polite"></p>
-    </form>
-  </div>
+  <div class="page-head"><div><p class="eyebrow">ACCOUNT</p><h2>Profile</h2><p class="muted">Your saved account information.</p></div><a class="btn btn-primary" href="updateprofile.html">Update Profile</a></div>
+  <section class="glass-card section-card profile-summary" aria-labelledby="profileSummaryHeading">
+    <div class="section-head"><div><h3 id="profileSummaryHeading">Your information</h3><p class="muted">Current details associated with your account.</p></div></div>
+    <dl class="profile-summary-list">
+      <div><dt>Name</dt><dd id="profileSummaryName"></dd></div>
+      <div><dt>Email</dt><dd id="profileSummaryEmail"></dd></div>
+      <div><dt>Role</dt><dd id="profileSummaryRole"></dd></div>
+      <div><dt>Position(s)</dt><dd id="profileSummaryPositions"></dd></div>
+    </dl>
+  </section>
 </section>
 <section id="usersView" class="view hidden"><div class="page-head"><div><p class="eyebrow">ADMIN</p><h2>User Management</h2><p class="muted">Manage accounts, roles, status and positions.</p></div></div><div class="glass-card section-card"><div class="toolbar"><input id="userSearch" class="input" placeholder="Search name or email"><select id="roleFilter" class="input"><option value="">All roles</option><option value="admin">Admin</option><option value="user">User</option></select></div><div id="usersTable" class="table-wrap"></div></div></section>
 <section id="musiciansView" class="view hidden"><div class="page-head"><div><p class="eyebrow">ADMIN</p><h2>Musicians</h2><p class="muted">Edit musicians, manage their dedicated positions, or permanently delete them.</p></div><button class="btn btn-primary" id="addMusicianBtn">+ Add Musician</button></div><div class="glass-card section-card"><div id="musicianList" class="schedule-list"></div></div></section>
 </main></div></div>
 <div id="modal" class="modal hidden"><div id="modalBox" class="modal-box glass-card"></div></div><div id="toast" class="toast"></div>
+<div id="profileSaveFlash" class="profile-save-flash" role="status" aria-live="polite" hidden></div>
+<script>
+try {
+  const message=sessionStorage.getItem('worshipflow.profile-save-flash');
+  if(message){
+    sessionStorage.removeItem('worshipflow.profile-save-flash');
+    const flash=document.getElementById('profileSaveFlash');
+    if(flash){flash.textContent=message;flash.hidden=false}
+  }
+} catch(error) {
+  console.error('Unable to consume the profile save message:',error);
+}
+</script>
 <script>
 (()=>{
   const query=new URLSearchParams(window.location.search);
